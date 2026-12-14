@@ -1,0 +1,9 @@
+.trace{color:white;background:#1f2326;padding:12px 15px;border-radius:12px;margin:12px 0;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.trace svg{display:block;width:100%;margin:8px 0 4px}
+.trace .row{justify-content:space-between;flex-wrap:wrap;gap:4px}
+.trace span{font-size:.85rem;color:#d2dadb}
+dialog #toast{position:fixed;top:12px;bottom:auto}
+.planRow{gap:8px;flex-wrap:wrap}
+.planRow .btn{font-size:.87rem;padding:0 11px}
+@media(max-width:680px){.viewer:not(.expanded) .stage:has(.viewport.portrait){aspect-ratio:.87}.photoActions .btn{font-size:.86rem}}
+

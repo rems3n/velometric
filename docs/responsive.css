@@ -1,0 +1,151 @@
+@media(max-width:1200px){
+ :root{--gap:18px}
+ .wrap{width:93%}
+ .head{height:70px}
+ .content{padding-top:28px}
+ .parts button{padding:0 5%;gap:10px}
+ .viewCard{padding:10px;gap:9px}
+ .thumb{height:42px}
+ .metricList{padding:0 18px}
+ .metric{gap:12px;padding:10px 0}
+ .metricText{gap:4px}
+ .tabs button{height:54px}
+ .headRight{gap:13px}
+ .parts button b{font-size:1rem}
+ .tabs{padding:0 16px;gap:10px}
+}
+@media(max-width:1000px){
+ :root{--gap:16px}
+ .wrap{width:94%}
+ .headRight .divider,.headRight .btn span{display:none}
+ .dashboard{grid-template-columns:minmax(0,1.8fr) minmax(303px,1fr)}
+ .metric{min-height:68px;gap:10px;padding:8px 0}
+ .metricText{font-size:.91rem}
+ .metricValue{font-size:1.25rem;min-width:54px}
+ .joint{width:32px;height:36px}
+ .tabs button{font-size:.93rem}
+ .viewCard{justify-content:center;white-space:nowrap;font-size:.9rem}
+ .viewCard i{display:none}
+ .topTools,.bottomTools{left:10px;right:10px}
+ .topTools{top:10px}
+ .bottomTools{bottom:10px}
+ .parts{grid-template-columns:1fr 1fr;gap:20px 0}
+ .parts button:nth-child(2n){border:0;padding-right:0}
+ .parts button:nth-child(2n+1){padding-left:0}
+ .settings{grid-template-columns:1fr}
+ .groupNav{display:flex;flex-wrap:wrap}
+ .groupNav button{padding:0 12px;gap:6px}
+ .settings .pad{padding:10px 0 0}
+}
+@media(max-width:840px){
+ .wrap{max-width:740px;width:92%}
+ .brand{font-size:1.3rem}
+ nav{gap:14px}
+ nav button{font-size:.89rem;gap:6px}
+ .head{gap:10px}
+ .dashboard{grid-template-columns:1fr}
+ .stage{min-height:0}
+ .viewer:not(.expanded) .stage:has(.emptyStage){min-height:355px}
+ .viewCard i{display:grid}
+ .metric{gap:16px}
+ .range{max-width:280px}
+ .joint{width:43px;height:43px}
+ .tabs button{font-size:1rem}
+ .metricText{font-size:.97rem}
+ .metricValue{font-size:1.45rem}
+ .headingTitle{gap:9px}
+ .heading{gap:10px;margin-bottom:20px}
+ .heading .btn{padding:0 12px}
+ .phone{font-size:.9rem}
+}
+@media(max-width:680px){
+ :root{--panel:13px}
+ .head{flex-wrap:wrap;height:auto;padding:12px 0 0;row-gap:6px}
+ .headRight{order:2;gap:18px}
+ .brand{font-size:1.35rem}
+ .brand svg{width:34px}
+ .avatar{height:34px;width:34px}
+ .headRight .btn span{display:inline}
+ nav{order:3;width:100%;height:43px;justify-content:space-around}
+ nav button{font-size:.89rem;gap:6px}
+ .content{padding:20px 0 32px}
+ h1{font-size:1.75rem}
+ h2{font-size:1.2rem}
+ .heading{flex-wrap:wrap;gap:12px;margin-bottom:16px}
+ .heading .row{gap:8px}
+ .heading .btn{min-height:40px;font-size:.89rem;padding:0 11px}
+ .heading .phone{font-size:0;gap:0}
+ .badge{font-size:.75rem;padding:4px 7px}
+ .viewer{gap:9px}
+ .viewer:not(.expanded) .stage{aspect-ratio:1.32}
+ .viewer:not(.expanded) .stage:has(.emptyStage){min-height:338px}
+ .viewer:not(.expanded) .stage:has(.viewport img.sample-front),.viewer:not(.expanded) .stage:has(.viewport img.sample-rear){aspect-ratio:1.05}
+ .topTools,.bottomTools{left:8px;right:8px}
+ .topTools{top:7px}
+ .bottomTools{bottom:7px}
+ .topTools .row{gap:6px}
+ .glass,.viewLabel{font-size:.79rem;padding:0 8px;gap:6px;min-height:31px}
+ .glass.square{width:32px;min-width:32px;height:31px}
+ .glass svg,.viewLabel svg{width:16px}
+ .tag{font-size:.8rem;border-radius:5px;padding:1px 5px}
+ .tag-shoulder{display:none}
+ .views{gap:7px}
+ .viewCard{padding:10px 5px 9px;gap:7px;flex-direction:column;position:relative;font-size:.88rem}
+ .viewCard i{position:absolute;right:6px;top:6px;width:17px;height:17px}
+ .thumb{height:36px}
+ .setup,.formPanel,.historyList{padding:14px}
+ .parts{margin-top:12px;gap:20px 0}
+ .parts button{border:0;font-size:.815rem;gap:8px}
+ .parts button b{font-size:.9rem}
+ .parts button>svg{display:none}
+ .partIcon{height:38px;width:38px;flex:none}
+ .partIcon svg{width:31px}
+ .foot{font-size:.79rem;text-align:center}
+ .foot>svg{display:none}
+ .groupNav{gap:2px;padding:6px}
+ .groupNav .btn{font-size:.88rem;min-height:38px;gap:6px}
+ .groupNav svg{width:16px}
+ .strip,.record{align-items:flex-start;flex-direction:column}
+ .settingRow{grid-template-columns:1fr auto;gap:12px}
+ .settingRow>div{grid-column:1/-1}
+ .photoActions .btn,.setupHead .btn,.actions .btn{font-size:.88rem;padding:0 10px}
+ .dialogHead{padding:12px 16px;min-height:58px}
+ .dialogBody{padding:16px}
+ .dialogBody .btn{font-size:.88rem}
+ .two{gap:8px}
+ .guideViews .thumb{height:auto}
+ .chip{font-size:.81rem;padding:6px}
+ .pin{width:20px;height:20px}
+ .actions{gap:8px}
+ .annotation{max-height:47dvh}
+ .dialogBody .option{padding:14px;gap:10px}
+ .blank{padding:30px 10px}
+ .headingTitle{flex-wrap:wrap}
+ .expanded .stage{flex:auto}
+}
+@media(max-width:390px){
+ nav button{font-size:.82rem}
+ nav button svg{width:17px}
+ .headRight .btn span{display:none}
+ .headingTitle{gap:7px}
+ .heading h1{font-size:1.55rem}
+ .heading .btn{padding:0 9px}
+ .topTools .toggle span{display:none}
+ .tabs{padding:0 9px}
+ .tabs button{font-size:.94rem}
+ .parts{grid-template-columns:1fr}
+ .parts button{padding:0}
+ .parts button>svg{display:block}
+ .dialogBody .two{grid-template-columns:1fr}
+ .pills button{font-size:.8rem!important}
+}
+@media print{
+ body{background:white;font-size:11pt}
+ body>*{display:none!important}
+ body>#print{display:block!important}
+ #print section{margin:18px 0}
+ #print .stat{break-inside:avoid;padding:4px 0}
+ #print h3{break-after:avoid}
+ #print p{margin:10px 0;white-space:pre-wrap}
+}
+.annotation{width:min(100%,calc(51dvh * var(--img-ratio)));max-height:none}.annotation>img{width:100%}.annotation.axial img{width:200%}@media(max-width:680px){.annotation{width:min(100%,calc(45dvh * var(--img-ratio)))}}
