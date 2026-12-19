@@ -7,7 +7,7 @@ const ib=(act,label,ico,cls='')=>btn(act,'',ico,'square '+cls,`title="${label}" 
 const selectBox=(name,opts,selected)=>`<select id="${name}">${Object.entries(opts).map(([k,v])=>`<option value="${k}" ${selected===k?'selected':''}>${escapeText(v)}</option>`).join('')}</select>`
 const dateString=d=>new Date(d).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'})
 const app=$('#app'),dialog=$('#dialog')
-let fit=sample(),view='side',page='studio',section='frame',tab='metrics',overlay=true,db,noticeTimer,cleanup=()=>{},urls=[],records=[],persisted=true
+let fit=sample(),view='right',page='studio',section='frame',tab='metrics',overlay=true,db,noticeTimer,cleanup=()=>{},urls=[],records=[],persisted=true
 const isSample=()=>fit.id==='sample',current=()=>fit.captures[view]
 const mediaURL=blob=>{const u=URL.createObjectURL(blob);urls.push(u);return u}
 function toast(msg){const t=$('#toast');(dialog.open?dialog:document.body).append(t);t.textContent=msg;t.classList.add('shown');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>t.classList.remove('shown'),4600)}
@@ -41,10 +41,10 @@ async function init(){
  try{
   db=await new Promise((yes,no)=>{let r=indexedDB.open('velometric_1',1);r.onupgradeneeded=()=>r.result.createObjectStore('fits',{keyPath:'id'});r.onsuccess=()=>yes(r.result);r.onerror=()=>no(r.error)})
   let selected=localStorage.getItem('vm-selected')
-  await new Promise((yes,no)=>{let r=db.transaction('fits').objectStore('fits').openCursor();r.onsuccess=()=>{let c=r.result;if(!c)return yes();records.push(shortRecord(c.value));if(c.value.id===selected)fit=c.value;c.continue()};r.onerror=no})
+  await new Promise((yes,no)=>{let r=db.transaction('fits').objectStore('fits').openCursor();r.onsuccess=()=>{let c=r.result;if(!c)return yes();records.push(shortRecord(c.value));if(c.value.id===selected)fit=upgradeViews(c.value);c.continue()};r.onerror=no})
   records.sort((a,b)=>b.date-a.date)
  }catch{persisted=false}
- view=Object.keys(fit.captures)[0]||'side'
+ view=Object.keys(fit.captures)[0]||fit.near
  render()
  if(location.hash==='#phone'){history.replaceState(null,'',location.pathname);if(isSample())newFit();else capture()}
 }
@@ -62,11 +62,11 @@ function render(){
 function newFit(){
  const f=freshFrom(fit)
  modal('New fit',`<form id="start"><label>Session name<input id="name" maxlength="55" required value="${escapeText(f.name)}"></label>
- <div class="two"><label>Riding position${selectBox('type',positionTypes,f.type)}</label><label>Camera side${selectBox('near',{right:'Right · drivetrain',left:'Left'},f.near)}</label></div>
+ <div class="two"><label>Riding position${selectBox('type',positionTypes,f.type)}</label><label>First side${selectBox('near',{right:'Right · drivetrain',left:'Left'},f.near)}</label></div>
  <label>Bike name <span class="muted">Optional</span><input id="bikeName" maxlength="50" value="${escapeText(f.bike)}" placeholder="e.g. Canyon Speedmax"></label>
  ${isSample()?'<p>Frame, crank and bar dimensions start fixed. You can change any lock in Bike setup.</p>':'<label class="row"><input type="checkbox" id="reuse" checked> Copy this bike’s measurements, locks and rider profile</label>'}
  <div class="actions">${btn('import','Import fit','file-up','bare')}<button class="btn primary" type="submit">${icon('camera')}Start capture</button></div></form>`)
  $('#type').onchange=()=>{if($('#name').value===f.name||Object.values(positionTypes).some(x=>$('#name').value===x+' bike fit'))$('#name').value=positionTypes[$('#type').value]+' bike fit'}
- $('#start').onsubmit=e=>{e.preventDefault();if(!$('#name').value.trim())return;fit=Object.assign($('#reuse')&&!$('#reuse').checked?baseline():f,{type:$('#type').value,near:$('#near').value,bike:$('#bikeName').value.trim(),name:$('#name').value.trim()});view='side';tab='metrics';save();switchPage('studio');capture()}
+ $('#start').onsubmit=e=>{e.preventDefault();if(!$('#name').value.trim())return;fit=Object.assign($('#reuse')&&!$('#reuse').checked?baseline():f,{type:$('#type').value,near:$('#near').value,bike:$('#bikeName').value.trim(),name:$('#name').value.trim()});view=fit.near;tab='metrics';save();switchPage('studio');capture()}
 }
 function ensureReal(){if(isSample()){fit=freshFrom(fit);save();tab='metrics'}}

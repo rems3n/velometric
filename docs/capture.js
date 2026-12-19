@@ -1,16 +1,19 @@
 let pending=null
-const captureTip=k=>({side:'Place the camera perpendicular to the frame, centered on the crank. Keep the near hip, knee and ankle visible.',front:'Center the lens on the front wheel. Keep both shoulders, knees and shoes in view.',rear:'Line up behind the rear tire with both hips and heels visible. Keep the tripod level.'})[k]
-const captureSelect=()=>`<div class="pills">${Object.entries(views).map(([k,l])=>btn('capture-view:'+k,l+' view','',view===k?'on':'')).join('')}</div>`
+const captureTip=k=>isSide(k)?(k==='right'?'Drivetrain visible · rider faces right. ':'Non-drive side · rider faces left. ')+'Place the camera perpendicular to the frame, centered on the crank. Keep the near hip, knee and ankle visible.':({front:'Center the lens on the front wheel. Keep both shoulders, knees and shoes in view.',rear:'Line up behind the rear tire with both hips and heels visible. Keep the tripod level.'})[k]
+const captureSelect=()=>`<div class="pills">${Object.entries(views).map(([k,l])=>btn('capture-view:'+k,l+(fit.captures[k]?' ✓':''),'',view===k?'on':'')).join('')}</div>`
 function capture(){
  const other=current()
  modal('Add footage',`${captureSelect()}<p>${captureTip(view)}</p>
  <div class="options">${[['live','timer','Timed recording','Start after a countdown and stop automatically.'],['native','camera','Record with camera','Use the phone’s built-in video controls.'],['pick','upload','Choose video or photo','Import from Photos or a file on this device.']].filter(([a])=>a!=='live'||(navigator.mediaDevices?.getUserMedia&&window.MediaRecorder)).map(([a,i,t,d])=>`<button data-do="${a}" class="option">${icon(i,24)}<span><strong>${t}</strong><small>${d}</small></span>${icon('chevron-right')}</button>`).join('')}</div>
- <p class="fine">Only a video can provide movement analysis. ${other?'Saving replaces this view only. Other views stay unchanged.':'Record 10–15 seconds of steady pedaling.'}</p>${btn('guide','Setup guide','circle-question-mark','link')}`)
+ <p class="fine">Only a video can provide movement analysis. ${other?'Saving replaces this view only. Other views stay unchanged.':'Record 10–15 seconds of steady pedaling.'}</p><div class="row photoActions">${btn('shoes:left','Left cleat photo','image','secondary')}${btn('shoes:right','Right cleat photo','image','secondary')}</div>${btn('guide','Setup guide','circle-question-mark','link')}`)
 }
 function pickFile(accept,native,done){
  const input=document.createElement('input');input.type='file';input.accept=accept
  if(native)input.setAttribute('capture','environment')
- input.onchange=()=>{if(input.files?.length)done(input.files[0])}
+ input.hidden=true
+ ;(dialog.open?dialog:document.body).append(input)
+ input.oncancel=()=>input.remove()
+ input.onchange=()=>{const f=input.files?.[0];input.remove();if(f)done(f)}
  input.click()
 }
 function pickMedia(native){pickFile(native?'video/*':'video/*,image/*,.mov,.m4v,.heic',native,file=>reviewMedia(file))}
@@ -89,9 +92,11 @@ function reviewMedia(file,known=0){
  if(file.size>350*1024*1024){toast('Choose a shorter clip under 350 MB.');return}
  const video=file.type.startsWith('video')||/\.(mp4|mov|m4v|webm)$/i.test(file.name||''),u=URL.createObjectURL(file)
  modal(views[view]+' view',`<div class="review">${video?'<video playsinline controls muted preload="auto" id="source"></video>':'<img alt="Selected view" id="source">'}</div>
- ${view==='side'?`<label>Leg nearest the camera${selectBox('near',{right:'Right · drivetrain',left:'Left'},fit.near)}</label>`:''}
+ ${isSide(view)?`<p class="note">Tracking the ${view} leg. ${view==='right'?'The chain should be visible.':'The chain should be on the far side.'} ${btn('opposite','Switch to '+(view==='right'?'left':'right')+' side','','link')}</p>`:''}
+ ${current()?`<p class="note warn">Saving will replace only this ${views[view].toLowerCase()} view. Close to keep it.</p>`:''}
  <p id="status">Opening footage…</p><progress id="progress" value="0" max="100" hidden></progress>
  <div class="actions">${btn('manual','Mark frame','waypoints','secondary','disabled')}${btn('analyze',video?'Analyze video':'Find joints','scan-line','primary','disabled')}</div>`,'wide')
+ if(isSide(view))$('[data-do=opposite]').onclick=()=>{view=view==='right'?'left':'right';render();reviewMedia(file,known)}
  const el=$('#source'),status=$('#status')
  pending={el,video,file,active:true}
  const job=pending
@@ -125,12 +130,12 @@ async function loadPose(video){
 }
 const delayMs=ms=>new Promise(r=>setTimeout(r,ms))
 async function analyze(){
- const job=pending,{el,video,file,duration}=job,near=$('#near')?.value||fit.near
+ const job=pending,{el,video,file,duration}=job,near=isSide(view)?view:null
  const status=$('#status'),progress=$('#progress')
  if(video){el.pause();el.controls=false}
  const controls=$$('button:not([data-do=close]),select',dialog);controls.forEach(e=>e.disabled=true)
  status.textContent='Loading MediaPipe Pose… Keep this page open.'
- let model,errMsg='Tracking could not start. Check your connection or mark this frame manually.'
+ let model,errMsg='Tracking could not start. Check your connection, retry, or mark one frame manually.'
  try{
   const promise=loadPose(video)
   let expired=false
@@ -160,10 +165,10 @@ async function analyze(){
   if(video)await seek(el,t)
   if(!job.active)return
   const shot=snapshot(el,1280)
-  const cap={...shot,p,t,mode:video?'video':'photo',near:view==='side'?near:null,m:summary?.m||Fit.measure(p,view)}
+  const cap={...shot,p,t,mode:video?'video':'photo',near:isSide(view)?near:null,m:summary?.m||Fit.measure(p,view)}
   if(video)Object.assign(cap,{video:file,duration,summary,frames})
   saveCapture(cap)
-  if(video&&!summary.quality)toast('Tracking was inconsistent. Check the points and record again for fit advice.')
+  if(video&&!summary.quality)toast('Open the full report for tracking details and next steps.')
  }catch(err){
   if(job.active){
    progress.hidden=true;controls.forEach(e=>e.disabled=false)
@@ -172,16 +177,22 @@ async function analyze(){
   }
  }finally{model?.close()}
 }
+function retryView(k){
+ const c=fit.captures[k]
+ if(!c?.video)return
+ view=k;tab='metrics';switchPage('studio')
+ reviewMedia(c.video,c.duration)
+}
 function saveCapture(cap){
  fit.captures[view]=cap
- if(cap.near)fit.near=cap.near
+ if(isSide(view))fit.near=cap.near=view
  save();overlay=true;tab='metrics';closeModal();render()
 }
 function markCurrent(){
  const {video,el,file,duration}=pending
  if(video)el.pause()
  try{const shot=snapshot(el,1280)
- poseEditor({...shot,near:view==='side'?$('#near').value:null,mode:'manual',t:video?el.currentTime:0,...(video&&duration?{video:file,duration}:{})})}catch{toast('Wait for a clear frame and try again.')}
+ poseEditor({...shot,near:isSide(view)?view:null,mode:'manual',t:video?el.currentTime:0,...(video&&duration?{video:file,duration}:{})})}catch{toast('Wait for a clear frame and try again.')}
 }
 function editPose(){
  const c=current(),v=$('#viewport video')
@@ -192,10 +203,10 @@ function editPose(){
  }else poseEditor({...c})
 }
 function poseEditor(c,oldFrame){
- const names=view==='side'?pointNames:axialPoints
- let pts=c.p?structuredClone(c.p):[],index=0
- modal('Edit joint points',`<p>${view==='side'?'Mark the joints on the near side.':'Mark each pair from image left to image right.'} Choose a point, then tap its location or drag it.</p>
- <div class="annotation ${c.sample&&view!=='side'?'axial':''}" style="--img-ratio:${c.w/c.h};aspect-ratio:${c.w}/${c.h}">${thumb(c)}<div id="sketch"></div></div>
+ const names=isSide(view)?pointNames:axialPoints
+ let pts=c.p?structuredClone(c.p):[],index=c.p?.length===3?3:0
+ modal('Edit joint points',`<p>${isSide(view)?'Mark the joints on the near side.':'Mark each pair from image left to image right.'} Choose a point, then tap its location or drag it.</p>
+ <div class="annotation ${c.sample&&!isSide(view)?'axial':''}" style="--img-ratio:${c.w/c.h};aspect-ratio:${c.w}/${c.h}">${thumb(c)}<div id="sketch"></div></div>
  <div class="pointNames"></div><div class="actions">${btn('restart','Reset','rotate-ccw','secondary')}${btn('apply','Save points','check','primary')}</div>`,'wide')
  function redraw(){
   $('.pointNames').innerHTML=names.map((n,i)=>`<button class="chip ${index===i?'on':''}" data-index="${i}">${pts[i]?'✓ ':''}${n}</button>`).join('')

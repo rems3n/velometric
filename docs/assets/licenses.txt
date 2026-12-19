@@ -263,3 +263,10 @@ This product also include the following software:
 
 Located in ./vendor/QRCode
 - project has been modified to work in Node and some refactoring was done for code cleanup
+
+Optional decoder for HEIC files (loaded at runtime from jsDelivr)
+heic-to 1.6.7 (LGPL-3.0), using libheif
+Source and license: https://github.com/hoppergee/heic-to
+https://www.gnu.org/licenses/lgpl-3.0.html
+https://github.com/strukturag/libheif
+

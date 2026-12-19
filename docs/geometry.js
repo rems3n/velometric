@@ -14,6 +14,7 @@ function bikePage(){
  ${isSample()?`<div class="note strip">Preview the sample bike, or start your own setup with blank values. ${btn('own','Set up my bike','plus','primary')}</div>`:''}
  <div class="settings"><div><div class="panel groupNav">${Object.entries(groups).map(([k,[label,i]])=>btn('group:'+k,label,i,k===section?'on':'')).join('')}</div><p class="fine pad">${icon('lock-keyhole',15)} Fixed measurements stay out of adjustment suggestions. You can always enter or correct their actual values.</p></div>
  <div class="panel formPanel"><div class="setupHead"><h2>${name}</h2>${btn('lockall',keys.every(k=>fit.locked.includes(k))?'Unlock group':'Fix group','lock-keyhole','secondary')}</div>
+ ${shoes?shoeCards(fit):''}
  <div class="row photoActions">${shoes?['left','right'].map(s=>btn('measure:'+s,'Measure '+s,'camera','dark')).join(''):btn('measure:bike','Measure from photo','ruler','dark')}</div>
  <p class="fine">${shoes?'Measure each shoe separately. Offset is positive toward image right with the sole facing the camera and toe up.':'Enter a value directly or mark dimensions on a calibrated side photo.'}</p>
  ${keys.map(k=>{const [label,un,,desc]=fields[k],locked=fit.locked.includes(k);return `<div class="settingRow"><div><strong>${label}</strong><small>${desc}</small>${fit.sources[k]?'<small class="from">From calibrated photo</small>':''}</div><label class="inlineField"><input type="number" aria-label="${label}" min="${minField(k)}" max="${un==='°'?180:4000}" placeholder="—" step=".1" value="${fit.values[k]??''}" data-field="${k}">${un}</label>${btn('lock:'+k,locked?'Fixed':'Adjustable',locked?'lock-keyhole':'lock-keyhole-open','lock '+(locked?'locked':''),`aria-pressed="${locked}" aria-label="${label} fixed"`)}</div>`}).join('')}
@@ -41,14 +42,18 @@ document.addEventListener('click',e=>{
  }
 })
 function startMeasure(kind){
- const bike=kind==='bike'
- modal(bike?'Bike dimensions':`${kind==='left'?'Left':'Right'} cleat location`,`<p>${bike?'Photograph the bike from its right side, facing right. Level the camera and keep it perpendicular to the frame. Include a ruler in the plane of the part.':'Mark the ball of your foot on the shoe edge while wearing it. Remove the shoe. Face the sole straight toward the camera, toe up, with a ruler alongside it. Identify the cleat center and its forward centerline.'}</p>
- <div class="note">${bike?'Use a long known distance such as a 500 mm ruler segment. You can measure several dimensions from one photo.':'You’ll mark two points on the ruler, heel, toe, cleat center, cleat front and the ball mark. Measurements describe the current mount.'}</div>
- ${isSample()?'<p>Saving a measurement creates a personal fit with blank equipment values.</p>':''}
- <div class="actions">${btn('photoFile','Choose photo','image','secondary')}${btn('photoCam','Take photo','camera','primary')}</div>${bike&&fit.captures.side?.still?btn('useFrame','Use side-view frame','video','link'):''}`)
- function loadNative(native){pickFile('image/*,.heic',native,file=>{let url=URL.createObjectURL(file),img=new Image();img.onload=()=>{const data=snapshot(img,2000);URL.revokeObjectURL(url);calibration(data,kind)};img.onerror=()=>{URL.revokeObjectURL(url);toast('Cannot read this photo. Try a JPEG.')};img.src=url})}
+ if(kind!=='bike')return shoeDialog(kind)
+ modal('Bike dimensions',`<p>Use a level, square-on photo from the bike’s right side, facing right. Include a ruler in the plane of the part.</p>
+ <div class="note">Use a long known distance such as a 500 mm ruler segment. You can measure several dimensions from one photo.</div>
+ ${isSample()?'<p>Saving creates a personal fit with blank equipment values.</p>':''}
+ <div class="actions">${btn('photoFile','Choose photo','image','secondary')}${btn('photoCam','Take photo','camera','primary')}</div>${fit.captures.right?.still?btn('useFrame','Use right-side frame','video','link'):''}`)
+ const original=$('[data-do=photoFile]')
+ function loadNative(native){pickFile('image/*',native,async file=>{
+  try{const data=await photoData(file);if(original.isConnected)calibration(data,kind)}
+  catch(e){if(original.isConnected)toast(e.message)}
+ })}
  $('[data-do=photoFile]').onclick=()=>loadNative(false);$('[data-do=photoCam]').onclick=()=>loadNative(true)
- if($('[data-do=useFrame]'))$('[data-do=useFrame]').onclick=()=>calibration(fit.captures.side,kind)
+ if($('[data-do=useFrame]'))$('[data-do=useFrame]').onclick=()=>calibration(fit.captures.right,kind)
 }
 function calibration(c,kind){
  const bike=kind==='bike',keys=Object.keys(fields).filter(k=>fields[k][4])
@@ -89,8 +94,9 @@ function calibration(c,kind){
    ensureReal()
    Object.assign(saved,output)
    for(let [k,v] of Object.entries(saved)){fit.values[k]=+v.toFixed(1);fit.sources[k]='photo'}
+   if(!bike)fit.shoes[kind]=c
    section=Object.keys(groups).find(g=>groups[g][2].includes(Object.keys(saved)[0]))||section
-   save();closeModal();switchPage('bike');toast('Photo estimates saved. Verify with a ruler before changing a part.')
+   save();closeModal();switchPage('bike');if(!bike)report();toast('Photo estimates saved. Verify with a ruler before changing a part.')
  }
  redraw()
 }

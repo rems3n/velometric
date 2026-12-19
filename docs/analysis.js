@@ -34,6 +34,6 @@ function recordTrial(){
  $('[data-do=confirmTrial]').onclick=()=>{
   const f=freshFrom(fit);f.name=(fit.name+' · Retest').slice(0,55)
   for(let [k,v] of targets(fit)){f.values[k]=v;delete f.sources[k]}
-  fit=f;save();view='side';tab='metrics';render();capture()
+  fit=f;save();view=fit.near;tab='metrics';render();capture()
  }
 }

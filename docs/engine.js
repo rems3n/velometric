@@ -1,5 +1,6 @@
 /* Velometric geometry. All point coordinates use the natural image aspect ratio. */
 const Fit = (() => {
+  const side=k=>['side','left','right'].includes(k)
   const deg = 180 / Math.PI, dist = (p,q) => Math.hypot(p[0]-q[0],p[1]-q[1])
   const bearing = (p,q) => Math.atan2(q[1]-p[1],q[0]-p[0])*deg
   const bend = a=>((a+540)%360)-180
@@ -12,11 +13,12 @@ const Fit = (() => {
     const i=(a.length-1)*q, k=Math.floor(i)
     return a[k]+(a[Math.ceil(i)]-a[k])*(i-k)
   }
-  const range=a=>quant(a,.9)-quant(a,.1)
+  const range=a=>a.some(Number.isFinite)?quant(a,.9)-quant(a,.1):null
   const sub180=v=>v==null?null:180-v
   function measure(points,view) {
     const [h,k,a,t,s,e,w,heel]=points
-    if(view==='side'){
+    if(side(view)){
+      if(points.length===3)return {knee:sub180(angle(h,k,a)),hip:null,torso:null,shoulder:null,elbow:null,ankle:null,foot:null}
       return {knee:sub180(angle(h,k,a)),hip:angle(s,h,k),torso:horizontal(h,s),shoulder:angle(h,s,e),elbow:sub180(angle(s,e,w)),ankle:angle(k,a,t),foot:horizontal(heel,t)}
     }
     // In the image, the first set of points is always on the viewer's left.
@@ -26,17 +28,21 @@ const Fit = (() => {
   }
   function landmarks(raw,view,near,w,h) {
     if(!raw) return null
-    const flip=near==='left'?0:1
-    let ids=view==='side'?[23,25,27,31,11,13,15,29].map(i=>i+flip):[11,12,23,24,25,26,27,28]
-    if(view!=='side'&&raw[11].x>raw[12].x)ids=ids.map(i=>i+(i%2?1:-1))
+    const flip=(view==='side'?near:view)==='left'?0:1
+    let ids=side(view)?[23,25,27,31,11,13,15,29].map(i=>i+flip):[11,12,23,24,25,26,27,28]
+    if(!side(view)&&raw[11].x>raw[12].x)ids=ids.map(i=>i+(i%2?1:-1))
     const nodes=ids.map(i=>raw[i])
-    const valid=nodes.every((p,i)=>p && Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1&&(p.visibility??1)>=((view==='side'&&[3,5,6,7].includes(i))?.38:.55))
-    if(!valid)return null
+    const usable=(p,i)=>p && Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1&&(p.visibility??1)>=((side(view)&&[3,5,6,7].includes(i))?.38:.55)
+    if(!nodes.every(usable)){
+      // An obscured wrist or toe should not discard a visible knee stroke.
+      if(!side(view)||!nodes.slice(0,3).every(usable))return null
+      nodes.length=3
+    }
     const pts=nodes.map(p=>[Math.round(p.x*w*10)/10,Math.round(p.y*h*10)/10])
-    if(view!=='side'&&(dist(...pts.slice(0,2))<w*.035||pts[2][0]>pts[3][0]))return null
-    if(view==='side'){
+    if(!side(view)&&(dist(...pts.slice(0,2))<w*.035||pts[2][0]>pts[3][0]))return null
+    if(side(view)){
       const thigh=dist(pts[0],pts[1]),shin=dist(pts[1],pts[2])
-      if(thigh/shin<.43||thigh/shin>1.9||thigh<h*.05||pts[4][1]>=pts[0][1])return null
+      if(thigh/shin<.43||thigh/shin>1.9||thigh<h*.05||shin<h*.05||(pts[4]&&pts[4][1]>=pts[0][1]))return null
     }
     return pts
   }
@@ -47,7 +53,7 @@ const Fit = (() => {
     const med=key=>quant(vals(key))
     const measures=Object.fromEntries(Object.keys(rows[0]).filter(k=>k!=='t').map(k=>[k,med(k)]))
     const result={count:rows.length,total,coverage:rows.length/total,m:measures,cycles:0,rep:0,quality:false}
-    if(view!=='side'){
+    if(!side(view)){
       Object.keys(measures).forEach(k=>{measures[k]=range(vals(k))})
       result.quality=result.coverage>=.7&&rows.length>=60&&rows.at(-1).t-rows[0].t>=3
       result.rep=Math.floor(rows.length/2)
@@ -74,13 +80,18 @@ const Fit = (() => {
     }
     result.cycles=mins.length
     result.spread=range(mins)
-    result.quality=result.coverage>=.72&&mins.length>=3&&result.spread<=10&&range(periods)<quant(periods)*.32
+    result.full=frames.filter(f=>f.p.length===8).length
+    result.periodVariation=periods.length?range(periods)/quant(periods):null
+    result.quality=result.coverage>=.72&&mins.length>=3&&result.spread<=10&&result.periodVariation<.32
     if(mins.length){
       measures.knee=quant(mins);measures.hip=quant(hips);measures.peak=quant(maxs)
       measures.cadence=60/quant(periods)
       result.rep=bottoms.reduce((a,b)=>Math.abs(knees[b]-measures.knee)<Math.abs(knees[a]-measures.knee)?b:a)
     }else{measures.knee=null;measures.hip=null}
     measures.ankleRange=range(vals('ankle'));measures.footRange=range(vals('foot'))
+    if(result.full/total<.72){
+      for(const key of ['hip','torso','shoulder','elbow','ankle','foot','ankleRange','footRange'])measures[key]=null
+    }
     return result
   }
   function calibrated(points,length,mode){
