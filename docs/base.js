@@ -30,7 +30,7 @@ function readDB(mode,fn){
  })
 }
 function remember(key){try{localStorage.setItem('vm-selected',key)}catch{}}
-const shortRecord=f=>({id:f.id,name:f.name,date:f.date,bike:f.bike,type:f.type,count:Object.keys(f.captures).length})
+const shortRecord=f=>({id:f.id,name:f.name,date:f.date,bike:f.bike,type:f.type,count:Object.keys(f.captures).length,rating:fitScore(upgradeViews(f)).score})
 function save(){
  if(isSample())return
  remember(fit.id)

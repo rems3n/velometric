@@ -18,6 +18,24 @@ Use the two cleat photo controls in the studio, report or Bike setup. Select a p
 
 A single frame cannot show full extension. The app requires consistent complete strokes and uses a 30–40° dynamic knee flexion guide. It withholds trial changes if the two usable sides disagree by more than 5°, disagree on direction, or an available second clip is unreliable. The 3° margin, 2 mm trial and disagreement checks are conservative software choices. They do not convert joint angles into a prescribed saddle height. Fore/aft guidance uses your balance observations. Stop if you develop pain or numbness and seek professional assessment.
 
+## Reading your fit score
+
+Open **Fit report** and select **Start ride check**. Use a recent ride in this position. No frame dimensions are required. The score is an explanatory coaching tool. It has not been clinically validated. Its weights, bands and priorities are design choices.
+
+| Area | Points | Input |
+| --- | ---: | --- |
+| Leg extension | 30 | Typical knee bend at maximum extension in a reliable side clip |
+| Upper body | 15 | Torso and elbow angles against the selected riding position |
+| Ride comfort | 25 | Overall rating from 0 to 10 |
+| Saddle balance | 15 | Centered, sliding or heavy hands |
+| Foot comfort | 15 | Comfortable, pressure or forced position |
+
+Scores under 50 indicate poor current fit, 50–69 needs work, 70–84 good enough, 85–94 very good and 95–100 excellent. The app highlights specific problems even when the total looks good. A rider reporting pain, numbness or unreliable pedal engagement sees a pause instead of adjustment suggestions. Physical limits affect the equipment guidance separately. A score cannot determine frame size.
+
+Until the ride check and reliable movement data are available the app only shows points from assessed areas. A complete score can use one side. If the upper body is obscured the app labels the 85-point subtotal and scales it to 100. Disagreeing sides or an unreliable second clip require review. See **Score bands and calculation** for the rules and confidence checks.
+
+A ranked item can show the points gained if a stated outcome occurs, such as a 2° improvement toward the knee guide. This scenario does not predict the effect of a 2 mm saddle change. You cannot add up the projected gains. Open **Retest without bike dimensions** to start a fresh session and compare with the baseline. Use the same effort, ride length, position and camera sides.
+
 ## Data and limits
 
 The app saves recordings and session data in the current browser using IndexedDB. It has no account system or automatic sync. To move a session, export it and import it on the other device. Exported JSON includes personal measurements, key frames, cleat images, marks and landmarks. The v2 importer accepts original v1 exports and opens each import as a separate session. Keep the file private. Transfer the original video separately if you need playback. Browser storage can be cleared or evicted.

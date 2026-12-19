@@ -79,6 +79,7 @@ const Fit = (() => {
       periods.push(span);mins.push(low);maxs.push(high);bottoms.push(bottom);hips.push(quant(r.map(v=>v.hip),.05))
     }
     result.cycles=mins.length
+    result.extensions=mins.slice()
     result.spread=range(mins)
     result.full=frames.filter(f=>f.p.length===8).length
     result.periodVariation=periods.length?range(periods)/quant(periods):null

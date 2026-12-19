@@ -128,6 +128,35 @@ assert.match($('.report').textContent,/Single frame/)
 click('close')
 console.log('Passed file input, both cleat checks, report, balance, four views, reanalysis, legacy import and limited-leg checks.')
 
+
+const graded=w.vm.baseline()
+const cap={...picture,p:c.p,m:{knee:46,torso:35,elbow:20},near:'right',mode:'video',summary:{count:180,total:200,coverage:.90,cycles:6,spread:2,quality:true,extensions:[45,47,46,45,46,46]}}
+graded.captures.right=cap
+w.vm.loadSession(graded)
+assert.match($('.gradeStrip').textContent,/Partial score/)
+click('ride')
+$('#rideComfort').value='9';$('#rideBalance').value='steady';$('#rideFeet').value='free';$('#rideLength').value='45';$('#rideSafety').value='clear'
+const submitRide=()=>$('#rideForm').dispatchEvent(new w.Event('submit',{cancelable:true}))
+submitRide()
+assert.match($('.scoreMain').textContent,/86\/100/)
+assert.match($('.rankItem').textContent,/\+4 points/)
+assert.equal(doc.querySelectorAll('.strokeRow circle').length,6)
+assert.match($('.bikeVerdict').textContent,/Keep your bike/)
+const portable=w.vm.parseFit({version:2,fit:structuredClone(graded)})
+assert.equal(portable.ride.comfort,9);assert.equal(portable.balance,'steady')
+click('ride');$('#rideSafety').value='pain';submitRide()
+assert.match($('.scoreBox').textContent,/Pause riding/)
+assert(!$('.rankItem'));assert(!$('#trialArea'))
+click('ride');$('#rideSafety').value='clear';submitRide()
+$('#trialArea').value='height';click('follow')
+assert.equal(w.vm.getFit().parentFit,graded.id)
+assert.equal(w.vm.getFit().trialArea,'height')
+assert(!w.vm.getFit().ride)
+assert.equal(graded.captures.right.m.knee,46)
+click('close')
+console.log('Passed score, points preview, ride check, equipment decision, safety pause and no-dimensions retest.')
+
+
 if(errs.length)throw errs[0]
 console.log('Passed document checks for sample, overlays, tabs, guide, QR, locks, session creation, calibration, profile, report and portable fit data.')
 setImmediate(()=>dom.window.close())

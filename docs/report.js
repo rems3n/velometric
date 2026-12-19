@@ -10,7 +10,7 @@ function profile(){
 }
 function historyPage(){
  return `<div class="heading"><h1>Fit history</h1><div class="row">${btn('import','Import fit','file-up','secondary')}${btn('new','New fit','plus','primary')}</div></div>
- <div class="panel historyList">${records.length?records.map(r=>`<div class="record"><div class="recordTitle">${icon('bike',26)}<div><h3>${escapeText(r.name)}</h3><small>${dateString(r.date)} · ${escapeText(r.bike||positionTypes[r.type])} · ${r.count} of 4 views</small></div></div><div class="row">${!isSample()&&fit.id!==r.id?btn('compare:'+r.id,'Compare','','secondary'):''}${btn('openfit:'+r.id,'Open','','dark')}${ib('deletefit:'+r.id,'Delete fit','trash','bare')}</div></div>`).join(''):`<div class="blank">${icon('rotate-ccw-clock',36)}<h2>No saved fits yet</h2><p>Your personal fits appear here when you start a session.</p>${btn('new','Start a fit','plus','primary')}</div>`}</div>
+ <div class="panel historyList">${records.length?records.map(r=>`<div class="record"><div class="recordTitle">${icon('bike',26)}<div><h3>${escapeText(r.name)}</h3><small>${dateString(r.date)} · ${escapeText(r.bike||positionTypes[r.type])} · ${r.count} of 4 views${r.rating!=null?` · ${r.rating}/100`:''}</small></div></div><div class="row">${!isSample()&&fit.id!==r.id?btn('compare:'+r.id,'Compare','','secondary'):''}${btn('openfit:'+r.id,'Open','','dark')}${ib('deletefit:'+r.id,'Delete fit','trash','bare')}</div></div>`).join(''):`<div class="blank">${icon('rotate-ccw-clock',36)}<h2>No saved fits yet</h2><p>Your personal fits appear here when you start a session.</p>${btn('new','Start a fit','plus','primary')}</div>`}</div>
  <div class="actions"><span class="fine">Fits are saved in this browser. Open one to compare it with another.</span>${btn('openfit:sample','View sample fit','','link')}</div>`
 }
 async function openFit(id){
@@ -35,7 +35,7 @@ function reportHTML(s){
    html+=`<section><h3>${views[k]} view</h3><p class="fine">${qualityText(c)}${c.summary&&!isSide(k)?' · 10th–90th percentile motion span':''}</p>${trace(c,k,isSide(k)?'knee':k==='front'?'leftKnee':'hipTilt')}${k==='front'?trace(c,k,'rightKnee'):''}${Object.entries(c.m).map(([key,x])=>{const ref=refFor(key,c,s);return stat(titleOf(key,!!c.summary),Number.isFinite(x)?val(x)+unit(key):'Unavailable',ref?ref.join('–')+'° reference':'')}).join('')}</section>`
  }
 
- html+=planSummary(s)
+ if(!fitScore(s).stop)html+=planSummary(s)
  for(let g in groups){
    let keys=groups[g][2].filter(k=>Number.isFinite(s.values[k]))
    if(keys.length)html+=`<section><h3>${groups[g][0]}</h3>${keys.map(k=>stat(fields[k][0],val(s.values[k])+' '+fields[k][1],(s.locked.includes(k)?'Fixed':'Adjustable')+(s.sources[k]?' · Photo estimate':''))).join('')}</section>`
@@ -57,7 +57,7 @@ async function compare(id){
  const [name,u]=config(k),d=B[k]-A[k]
  return `<tr><td>${name}</td><td>${val(A[k])}${u}</td><td>${val(B[k])}${u}</td><td>${d>0?'+':''}${val(d)}${u}</td></tr>`}).join('')
  return rows?`<h3>${title}</h3><table><thead><tr><th>Measure</th><th>Other</th><th>Open fit</th><th>Change</th></tr></thead><tbody>${rows}</tbody></table>`:''}
- let output=''
+ let output=compareScores(s,fit)
  for(const k of Object.keys(views)){
   const a=s.captures[k],b=fit.captures[k]
   if(a&&b&&!!a.summary===!!b.summary&&a.near===b.near)output+=cmp(views[k]+' view',Object.keys(a.m),a.m,b.m,key=>[titleOf(key,!!a.summary),unit(key)])
@@ -69,7 +69,7 @@ function exportFit(){
  const clean={...fit,captures:Object.fromEntries(Object.entries(fit.captures).map(([k,{video,frames,...data}])=>[k,{...data,frames:frames||undefined}]))}
  const file=new File([JSON.stringify({version:2,fit:clean})],'Velometric-'+new Date().toISOString().slice(0,10)+'.json',{type:'application/json'})
  const share=!!navigator.canShare?.({files:[file]})
- modal('Export fit',`<p>Includes cleat photos, key-frame photos, joint coordinates, bike settings, rider measurements and notes. Original video stays on this device. Anyone with the file can see these details.</p><p>On another device, open Fit history and select Import fit.</p>
+ modal('Export fit',`<p>Includes ride check answers, cleat photos, key-frame photos, joint coordinates, bike settings, rider measurements and notes. Original video stays on this device. Anyone with the file can see these details.</p><p>On another device, open Fit history and select Import fit.</p>
  <div class="actions">${share?btn('share','Share fit','share-2','secondary'):''}${btn('download','Save file','download','primary')}</div>`)
  if(share)$('[data-do=share]').onclick=async()=>{try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')toast('Use Save file to export instead.')}}
  $('[data-do=download]').onclick=()=>{const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=file.name;dialog.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
@@ -78,6 +78,8 @@ function parseFit(data){
  const s=data.fit,n=baseline(),check=v=>{if(!v)throw Error('Invalid fit')}
  check([1,2].includes(data.version)&&s&&typeof s.name==='string'&&typeof s.type==='string'&&Object.hasOwn(positionTypes,s.type)&&Number.isFinite(s.date))
  upgradeViews(s)
+ n.ride=validRide(s.ride)
+ if(typeof s.trialArea==='string'&&Object.hasOwn(trialLabels,s.trialArea))n.trialArea=s.trialArea
  if(typeof s.balance==='string'&&Object.hasOwn(balanceOptions,s.balance))n.balance=s.balance
  const imageOK=c=>typeof c.still==='string'&&/^data:image\/(?:jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(c.still)&&[c.w,c.h].every(x=>Number.isInteger(x)&&x>0&&x<=4000)
  const point=pt=>Array.isArray(pt)&&pt.length===2&&pt.every(Number.isFinite)

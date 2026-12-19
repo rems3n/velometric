@@ -1,6 +1,6 @@
 const Fit=require('./docs/engine.js'),assert=require('node:assert/strict'),test=require('node:test'),fs=require('fs')
 const close=(a,b,d=.1)=>assert(Math.abs(a-b)<d,a+' differs from '+b)
-const {sample,suggestions,baseline,slotPercent,upgradeViews}=Function('Fit',fs.readFileSync('docs/config.js','utf8')+';return {sample,suggestions,baseline,slotPercent,upgradeViews}')(Fit)
+const {sample,suggestions,baseline,slotPercent,upgradeViews,fitScore,gradeFor,scoreChange,validRide}=Function('Fit',fs.readFileSync('docs/config.js','utf8')+'\n'+fs.readFileSync('docs/score.js','utf8')+';return {sample,suggestions,baseline,slotPercent,upgradeViews,fitScore,gradeFor,scoreChange,validRide}')(Fit)
 test('calibrated ruler and signed bicycle offsets',()=>{
  const p=[[0,10],[200,10],[100,135],[40,55]]
  close(Fit.calibrated(p,100,'length'),50);close(Fit.calibrated(p,100,'setback'),30);close(Fit.calibrated(p,100,'drop'),-40)
@@ -113,3 +113,79 @@ test('an opposite-facing side clip must be checked before adjustment',()=>{
  assert.match(suggestions(s)[0].detail,/opposite way/)
  assert(!suggestions(s)[0].step)
 })
+
+function rated(knee=35){
+ const s=baseline()
+ s.ride={comfort:10,feet:'free',minutes:60,safety:'clear'}
+ s.balance='steady'
+ for(const k of ['left','right'])s.captures[k]={near:k,m:{knee,torso:36,elbow:20},mode:'video',summary:{coverage:.92,cycles:8,spread:4,quality:true}}
+ return s
+}
+test('score bands, confidence, missing views and unavailable upper body',()=>{
+ assert.deepEqual([49,50,69,70,84,85,94,95,100].map(n=>gradeFor(n)[0]),[0,50,50,70,70,85,85,95,95])
+ const s=rated(),g=fitScore(s)
+ assert.equal(g.score,100);assert.equal(g.confidence,'High')
+ delete s.captures.left
+ assert.equal(fitScore(s).confidence,'Moderate')
+ s.captures.right.m.elbow=null
+ assert.equal(fitScore(s).score,100);assert.equal(fitScore(s).available,85)
+ delete s.ride
+ assert.equal(fitScore(s).score,null)
+ assert.equal(fitScore(s).available,45)
+ assert.equal(fitScore(baseline()).available,0)
+})
+test('unreliable video, stills and disagreement never get a whole-bike grade',()=>{
+ for(const type of ['manual','quality','difference','threshold']){
+  const s=rated()
+  if(type==='manual')s.captures.right.mode='manual'
+  if(type==='quality')s.captures.right.summary.quality=false
+  if(type==='difference')s.captures.right.m.knee=48
+  if(type==='threshold'){s.captures.right.m.knee=43;s.captures.left.m.knee=41}
+  const g=fitScore(s)
+  assert.equal(g.score,null);assert(!g.ranked.some(x=>x.id==='height'))
+ }
+ const s=rated()
+ delete s.captures.left
+ s.captures.right.summary={count:112,total:200,cycles:4,coverage:.56,quality:false}
+ const g=fitScore(s)
+ assert.equal(g.score,null);assert.equal(g.earned,55);assert.match(g.ranked[0].why,/56% tracked/)
+})
+test('trial gains are conditional, locks suppress movements without improving score',()=>{
+ const s=rated(46)
+ const g=fitScore(s)
+ assert.equal(g.score,88)
+ assert.equal(g.ranked[0].id,'height')
+ assert.equal(g.ranked[0].lift,4)
+ assert.equal(scoreChange(s,rated(44)).delta,4)
+ s.locked.push('height')
+ const held=fitScore(s)
+ assert.equal(held.score,88);assert(!held.ranked.some(x=>x.lift>0))
+ const other=rated(44);delete other.captures.right
+ assert.equal(scoreChange(s,other).delta,null)
+})
+test('contact points outrank frame review and safety takes precedence',()=>{
+ const s=rated()
+ s.ride.feet='forced';s.ride.limit='verified';s.balance='hands'
+ const g=fitScore(s)
+ assert.equal(g.ranked[0].id,'feet');assert.equal(g.ranked[0].lift,12)
+ assert.equal(g.ranked.at(-1).id,'frame');assert.equal(g.ranked.at(-1).lift,null)
+ assert.equal(g.title,'Needs attention')
+ for(const value of ['pain','loose','both']){
+  s.ride.safety=value
+  const blocked=fitScore(s)
+  assert.equal(blocked.score,null);assert.equal(blocked.ranked.length,0);assert.equal(blocked.title,'Pause riding')
+ }
+ assert.deepEqual(validRide({comfort:50,feet:'forged',minutes:-3,safety:'foo'}),{})
+})
+test('changing only photo asymmetry or a hardware limit cannot affect the score',()=>{
+ const s=rated(),n=fitScore(s).score
+ s.shoes={left:{marks:[[0,0],[250,0],[60,0]]},right:{marks:[[50,20],[50,520],[50,195]]}}
+ s.ride.limit='limit';s.values.frame=48
+ const g=fitScore(s)
+ assert.equal(g.score,n);assert.equal(g.ranked[0].id,'feet');assert.equal(g.ranked[0].gain,null)
+})
+test('complete stroke diagnostics recompute from existing frames',()=>{
+ const q=Fit.summarize(pedal(34),'right')
+ assert(q.quality);assert.equal(q.extensions.length,q.cycles);close(Fit.quant(q.extensions),q.m.knee)
+})
+

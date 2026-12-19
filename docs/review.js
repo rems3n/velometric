@@ -6,9 +6,9 @@ function balanceDialog(){
  $('[data-do=saveBalance]').onclick=()=>{fit.balance=$('#balance').value;save();render();report()}
 }
 function reportAdvice(s){
- const live=s.id!=='sample'
- return `<section class="reviewFirst"><h3>What to do next</h3>${live?'':'<p class="note">Example readings only. Start a personal fit before changing your bike.</p>'}
- ${suggestions(s).map(a=>`<article class="advice"><span>${a.area}</span><strong>${a.heading}</strong><p>${escapeText(a.detail)}</p>
+ const live=s.id!=='sample',g=fitScore(s)
+ return `${scoreReport(s,g)}<section class="reviewFirst"><h3>Fit details</h3>${live?'':'<p class="note">Example readings only. Start a personal fit before changing your bike.</p>'}
+ ${(g.stop?[]:suggestions(s)).map(a=>`<article class="advice"><span>${a.area}</span><strong>${a.heading}</strong><p>${escapeText(a.detail)}</p>
  ${a.step&&Number.isFinite(s.values.height)?`<b>Trial · ${s.values.height} → ${rounded(s.values.height+a.step)} mm</b>`:''}
  ${live&&a.area==='Saddle fore/aft'&&!a.blocked?btn('balance',s.balance?'Update balance check':'Check my balance','','link'):''}
  ${a.area==='Cleats'?shoeCards(s):''}</article>`).join('')}</section>

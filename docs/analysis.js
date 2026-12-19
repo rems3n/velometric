@@ -32,7 +32,7 @@ function recordTrial(){
  const count=targets(fit).length
  modal('Record a follow-up',`<p>Confirm you made the change and verified the actual measurement. The original session will stay in Fit history.</p>${planSummary(fit)}${count>1?'<div class="note">For a clearer comparison, test one change per session.</div>':''}<div class="actions">${btn('plan','Edit plan','','secondary')}${btn('confirmTrial','I made these changes','check','primary')}</div>`)
  $('[data-do=confirmTrial]').onclick=()=>{
-  const f=freshFrom(fit);f.name=(fit.name+' · Retest').slice(0,55)
+  const f=freshFrom(fit);f.name=(fit.name+' · Retest').slice(0,55);f.parentFit=fit.id
   for(let [k,v] of targets(fit)){f.values[k]=v;delete f.sources[k]}
   fit=f;save();view=fit.near;tab='metrics';render();capture()
  }
